@@ -48,11 +48,12 @@
   .barra :focus-visible, .barra .boton:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
   .vacio :focus-visible, .vacio .boton:focus-within { outline: 2px solid var(--marino); outline-offset: 2px; }
   /* Controles de la barra: sin borde, fondo tenue, radio 6; se agrupan en cápsulas. */
-  .boton, .controles button, .controles select, .controles input, #siguiente-pendiente, #ir-inicio {
+  .boton, .controles button, .controles select, .controles input, #siguiente-pendiente, #ir-inicio, #quitar-informe {
     display: inline-flex; align-items: center; gap: 6px; min-height: 34px; background: var(--barra-hover); color: #fff; border: 0; border-radius: 6px; padding: 0 12px; white-space: nowrap; transition: background-color .12s;
   }
   .boton { cursor: pointer; }
-  .boton:hover, .controles button:hover:enabled, #ir-inicio:hover { background: rgba(255, 255, 255, .2); }
+  #quitar-informe[hidden] { display: none; }
+  .boton:hover, .controles button:hover:enabled, #ir-inicio:hover, #quitar-informe:hover { background: rgba(255, 255, 255, .2); }
   .ico { inline-size: 18px; block-size: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .chip-lista { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: #fff; background: color-mix(in srgb, var(--tono) 55%, transparent); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
   .barra .separador { inline-size: 1px; align-self: stretch; margin-block: 4px; background: var(--barra-borde); }
@@ -79,10 +80,10 @@
   /* Si la columna de la ficha es angosta, "Cambiar informe" queda solo con su icono: la barra no baja a dos líneas. */
   .barra-ficha { container: ficha / inline-size; }
   .controles { container: visor / inline-size; }
-  @container ficha (max-width: 760px) { .chip-lista { display: none; } }
-  @container ficha (max-width: 660px) { .barra-ficha .texto-corto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+  @container ficha (max-width: 980px) { .chip-lista { display: none; } }
+  @container ficha (max-width: 660px) { .barra-ficha { column-gap: 6px; } .barra-ficha .separador, .barra-ficha .logo-app { display: none; } .barra-ficha .progreso { min-inline-size: 104px; } #ir-inicio .texto-corto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+  @container ficha (max-width: 630px) { .barra-ficha .texto-corto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
   @container visor (max-width: 600px) { .controles .texto-corto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .controles { gap: 6px; } .controles select { min-width: 0; flex: 1 1 60px; } .controles input { inline-size: 44px; } }
-  @container ficha (max-width: 820px) { .barra-ficha .texto-opcional { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
   .controles[inert] > :not(.pista, .sin-informe), .controles:not([inert]) .sin-informe { display: none; }
 
   /* Dos hojas sobre la mesa */
@@ -143,6 +144,7 @@
   .evidencia .ir { all: unset; cursor: pointer; color: var(--marino); text-decoration: underline; text-decoration-color: var(--etiqueta); text-underline-offset: 3px; }
   .evidencia .ir:hover { text-decoration-color: currentColor; }
   .evidencia .ir:focus-visible { outline: 2px solid var(--marino); }
+  .frase-hallada { grid-column: 1 / -1; margin: 0 0 6px; color: var(--suave); font-size: 12.5px; line-height: 1.4; }
   .evidencia.no-aplica .ir { color: var(--suave); font-style: italic; }
   .pag, .nota { color: var(--suave); }
   .nota { margin: 0; }
@@ -368,7 +370,8 @@
       <span class="chip-lista" id="chip-lista"></span>
       <span class="separador" aria-hidden="true"></span>
       <span id="nombre-informe"></span>
-      <label class="boton" title="Elegir o cambiar el informe en PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5"/></svg><span id="etiqueta-archivo" class="texto-opcional">Elegir informe</span><input id="archivo" class="oculto" type="file" accept="application/pdf" aria-label="Elegir informe en PDF"></label>
+      <label class="boton" title="Elegir o cambiar el informe en PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5"/></svg><span id="etiqueta-archivo" class="texto-corto">Elegir informe</span><input id="archivo" class="oculto" type="file" accept="application/pdf" aria-label="Elegir informe en PDF"></label>
+      <button id="quitar-informe" type="button" title="Quitar este informe para elegir otro" aria-label="Quitar informe" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="texto-corto">Quitar</span></button>
       <div class="progreso"><span id="avance"></span><div class="pista"><div id="avance-barra"></div></div></div>
       <button id="siguiente-pendiente" type="button" disabled>Siguiente sin revisar<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
@@ -508,7 +511,7 @@
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5M9 14l2 2 4-4"/></svg>Calcula el puntaje mensual y nombra el PDF con el formato oficial.</li>
       </ul>
     </div>
-    <p class="lobby-creditos">SIVEA · Creado por Ricardo Espino G. <button type="button" id="ver-version" aria-haspopup="dialog">Versión 1.4.0</button></p>
+    <p class="lobby-creditos">SIVEA · Creado por Ricardo Espino G. <button type="button" id="ver-version" aria-haspopup="dialog">Versión 1.6.0</button></p>
   </header>
   <main class="lobby-trabajo">
     <section aria-labelledby="lobby-nueva">
@@ -533,6 +536,28 @@
     <button id="historial-cerrar" type="button">Cerrar</button>
   </div>
   <div class="historial-lista" role="region" tabindex="0" aria-labelledby="historial-titulo">
+    <section>
+      <h3>Versión 1.6.0 <time datetime="2026-12-14">14/12/2026</time></h3>
+      <ul>
+        <li>Botones "Cambiar" y "Quitar" en la barra, para corregir un informe subido por error.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.5.1 <time datetime="2026-12-14">14/12/2026</time></h3>
+      <ul>
+        <li>Las recomendaciones se deciden por la oración completa: ya no toma como evidencia el tema de una charla, algo planificado ni un trámite.</li>
+        <li>Debajo de cada página recomendada se muestra la frase del informe que la sugiere.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.5.0 <time datetime="2026-12-14">14/12/2026</time></h3>
+      <ul>
+        <li>Lee los informes mensuales aunque cada contratista los arme distinto: busca por tema en el texto, los anexos y los pies de foto.</li>
+        <li>La lista semestral de Arraiján - La Chorrera ya tiene búsqueda automática.</li>
+        <li>Cita la sección según la tabla de contenido del propio informe.</li>
+        <li>Dice para cuántos requisitos encontró dónde mirar y avisa si el informe viene escaneado.</li>
+      </ul>
+    </section>
     <section>
       <h3>Versión 1.4.0 <time datetime="2026-12-14">14/12/2026</time></h3>
       <ul>

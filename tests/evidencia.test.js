@@ -115,11 +115,11 @@ test('cada ítem de los tres catálogos tiene regla de evidencia, salvo las de l
 });
 
 test('una fila sin regla se marca y no ofrece frases de ausencia', () => {
-  const r = Evidencia.sugerir(['pma166-01', 'pma-01'], ['texto'], []);
-  assert.equal(r['pma166-01'].sinRegla, true);
+  const r = Evidencia.sugerir(['res166-21', 'pma-01'], ['texto'], []);
+  assert.equal(r['res166-21'].sinRegla, true);
   assert.equal(r['pma-01'].sinRegla, false);
-  assert.deepEqual(Evidencia.frases('pma166-01', 'Programa X', r['pma166-01'], 'no').generales, []);
-  assert.deepEqual(Evidencia.frases('pma166-01', 'Programa X', r['pma166-01'], '').generales, []);
+  assert.deepEqual(Evidencia.frases('res166-21', 'Programa X', r['res166-21'], 'no').generales, []);
+  assert.deepEqual(Evidencia.frases('res166-21', 'Programa X', r['res166-21'], '').generales, []);
   assert.equal(Evidencia.frases('pma-01', 'Programa X', r['pma-01'], 'no').generales.length, 2);
 });
 

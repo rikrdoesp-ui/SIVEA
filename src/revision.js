@@ -45,6 +45,7 @@
   let fichaPendiente = null;
   let avisoRecuperado = '';
   let anexosInforme = [];
+  let sinTexto = ''; // aviso cuando buena parte del informe son imágenes
   let ultimoAnexo = null;
   let ultimaHoja = null;
   const filas = new Map();
@@ -116,6 +117,7 @@
   function ponerNombre(nombre) {
     $('nombre-informe').textContent = nombre;
     $('nombre-informe').title = nombre;
+    $('quitar-informe').hidden = false;
   }
 
   function guardarCopia() {
@@ -440,7 +442,10 @@
     const pendientes = anexosInforme.filter((a) => a.escaneadas > 0 && !a.noAplica && !ficha.verificados[a.numero]).length;
     const recuperado = avisoRecuperado;
     avisoRecuperado = '';
-    const base = recuperado + (pendientes
+    const conPistas = ids.filter((id) => evidencias && (evidencias[id].anexos.length || evidencias[id].paginas.length)).length;
+    const base = recuperado + sinTexto + (!anexosInforme.length
+      ? `Informe leído: hay dónde mirar para ${conPistas} de ${ids.length} requisitos. Toca cada fila para verlo.`
+      : pendientes
       ? `Quedan ${pendientes} anexos con hojas escaneadas por verificar. Ábrelos con "Ver hojas" en cada fila.`
       : 'Todos los anexos con hojas escaneadas están verificados.');
     avisar(sinLeer ? `${base} ${sinLeer} páginas no se pudieron leer.` : base);
@@ -528,7 +533,7 @@
       lista.append(linea);
     }
     // Páginas del cuerpo con el título de su sección: se citan igual que un anexo.
-    for (const { pagina: p, titulo } of ev.secciones) {
+    for (const { pagina: p, titulo, frase } of ev.secciones) {
       const linea = crear('div', 'evidencia');
       const ir = crear('button', 'ir', titulo);
       ir.type = 'button';
@@ -541,6 +546,7 @@
         else agregarAFila(id, `${titulo}, pág. ${p}`);
       });
       linea.append(ir, crear('span', 'pag', `pág. ${p}`), crear('span'), cita);
+      if (frase) linea.append(crear('p', 'frase-hallada', `«${frase}»`));
       lista.append(linea);
     }
     if (ev.paginas.length && esSi) {
@@ -554,7 +560,9 @@
     if (ev.sinRegla) {
       lista.append(crear('p', 'nota', 'Esta fila no tiene búsqueda automática: revísala en el informe.'));
     } else if (!ev.anexos.length && !ev.paginas.length) {
-      lista.append(crear('p', 'nota', 'No se encontró en el texto del informe ni en los títulos de sus anexos. Si puede estar en una hoja escaneada, ábrela desde "Ir a un anexo".'));
+      lista.append(crear('p', 'nota', anexosInforme.length
+        ? 'No se encontró en el texto del informe ni en los títulos de sus anexos. Si puede estar en una hoja escaneada, ábrela desde "Ir a un anexo".'
+        : 'No se encontró en el texto del informe ni en los pies de foto. Recorre las páginas antes de marcar NO: puede estar en una imagen o con otro nombre.'));
     }
   }
 
@@ -757,6 +765,8 @@
       listo({ textos, anexos: indice, avisoDibujo, sinLeer }) {
         const anexos = Evidencia.rangos(indice, textos, IndiceAnexos.tieneCuerpo);
         anexosInforme = anexos;
+        const imagenes = textos.filter((t) => t.trim().length < 40).length;
+        sinTexto = imagenes > textos.length / 2 ? `${imagenes} de ${textos.length} páginas son imágenes escaneadas: la app no puede buscar en ellas y hay que revisarlas a la vista. ` : '';
         evidencias = Evidencia.sugerir(ids, textos, anexos);
         const hallados = Evidencia.datosDelInforme(textos);
         if (!mensual && !ficha.datos.periodo && hallados.periodo) ficha.datos.periodo = hallados.periodo; // siempre, si está vacío
@@ -912,9 +922,25 @@
     window.location.reload();
   }
 
+  /** Para un informe subido por error: lo cierra, borra su avance y deja la misma lista esperando el correcto. */
+  function quitarInforme() {
+    const hechas = contarHechas(ficha);
+    const perdida = hechas ? `Se borrarán sus respuestas (${hechas}) y sus observaciones` : 'Se borrará lo que hayas escrito en la ficha';
+    if (!window.confirm(`¿Quitar ${nombreArchivo}?\n\n${perdida}. No se puede deshacer. El PDF no se borra de tu equipo.`)) return;
+    try {
+      localStorage.removeItem(clave);
+    } catch {
+      avisar('No se pudo quitar el informe: este navegador no permite cambiar los datos guardados.', true);
+      return;
+    }
+    sesion.poner(CLAVE_CONTINUAR, null);
+    sesion.poner(CLAVE_REABRIR, 'quitado');
+    window.location.reload();
+  }
+
   /** Si el informe parece de otra lista, lo dice y ofrece cambiar. */
   function revisarListaDelInforme(textos) {
-    const probable = Evidencia.listaProbable(textos);
+    const probable = Evidencia.listaProbable(textos, fichaElegida);
     if (!probable || probable === fichaElegida) return;
     const otra = nombreLista(probable);
     const actual = nombreLista(fichaElegida);
@@ -939,7 +965,7 @@
       mostrarInicio();
       return;
     }
-    $('etiqueta-archivo').textContent = 'Cambiar informe';
+    $('etiqueta-archivo').textContent = 'Cambiar';
     for (const boton of ACCIONES_DE_AVANCE) $(boton).disabled = false;
     nombreArchivo = archivo.name;
     clave = `${PREFIJO}:${archivo.name}:${archivo.size}`;
@@ -1151,6 +1177,7 @@
   $('app').dataset.lista = fichaElegida;
   $('chip-lista').textContent = nombreLista(fichaElegida).replace('Semestral · ', '');
   $('ir-inicio').addEventListener('click', irAlInicio);
+  $('quitar-informe').addEventListener('click', quitarInforme);
   for (const boton of document.querySelectorAll('.opcion-lista')) boton.addEventListener('click', () => entrar(boton.dataset.lista, null));
   construirFicha();
   bloquearHoja(true);
@@ -1159,8 +1186,12 @@
   else await mostrarInicio();
   pintarFicha();
   try {
-    if (sessionStorage.getItem(CLAVE_REABRIR) === '1') {
-      sessionStorage.removeItem(CLAVE_REABRIR);
+    const motivo = sessionStorage.getItem(CLAVE_REABRIR);
+    sessionStorage.removeItem(CLAVE_REABRIR);
+    if (motivo === 'quitado') {
+      avisar('Informe quitado. Elige el correcto.');
+      $('archivo').focus();
+    } else if (motivo) {
       avisar(`Cambiaste a la lista ${nombreLista(fichaElegida)}. Vuelve a elegir el mismo informe.`);
     }
   } catch { /* solo es un aviso */ }

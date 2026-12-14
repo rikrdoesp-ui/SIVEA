@@ -55,7 +55,82 @@ const IndiceAnexos = (() => {
     return texto.normalize('NFKC');
   }
 
-  function detectar(textos) {
+  const MIN_HOJAS_MARCO = 4;
+  const MAX_PALABRAS_MARCO = 60;
+
+  // Una hoja que empieza con "Foto 3: …" o "ANEXO 2" trae contenido: no es el encabezado del informe.
+  const ROTULO = /^(?:foto|imagen|figura|ilustraci|anexo|ap[eé]ndice|tabla|cuadro|gr[aá]fic)/i;
+
+  /** Cuántas palabras iniciales (los números no cuentan) repite la mayoría de las hojas, y cuáles. */
+  function inicioRepetido(hojas) {
+    const claves = hojas.map((palabras) => palabras.slice(0, MAX_PALABRAS_MARCO).map((p) => p.replace(/\d+/g, '#')));
+    let grupo = claves;
+    let comun = [];
+    while (comun.length < MAX_PALABRAS_MARCO) {
+      const k = comun.length;
+      const cuenta = new Map();
+      for (const c of grupo) if (c.length > k) cuenta.set(c[k], (cuenta.get(c[k]) || 0) + 1);
+      const [palabra, veces] = [...cuenta].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+      if (veces < MIN_HOJAS_MARCO || veces < hojas.length / 2 || ROTULO.test(palabra)) break;
+      comun = [...comun, palabra];
+      grupo = grupo.filter((c) => c[k] === palabra);
+    }
+    return (palabras) => comun.length > 0 && comun.every((p, i) => (palabras[i] || '').replace(/\d+/g, '#') === p) ? comun.length : 0;
+  }
+
+  /** Texto de cada página sin el encabezado ni el pie que se repiten, sea cual sea el formato del informe. */
+  function sinMarco(textos) {
+    const hojas = textos.map((t) => normalizar(t).split(' ').filter(Boolean));
+    const arriba = inicioRepetido(hojas);
+    const cuerpo = hojas.map((h) => h.slice(arriba(h)));
+    const alReves = cuerpo.map((h) => [...h].reverse());
+    const abajo = inicioRepetido(alReves);
+    return cuerpo.map((h, i) => h.slice(0, h.length - abajo(alReves[i])).join(' '));
+  }
+
+  // Otras carátulas: "ANEXO 1", "Anexo N° 2. Permisos", "ANEXO III", "APÉNDICE B – Actas", "11.2 ANEXO 2 …".
+  const NUMERO_ANEXO = '(?:N(?:ro|[°ºo.])*\\s*)?(\\d{1,2}(?:\\.[A-Z\\d]{1,2})*|[IVX]{1,5}|[A-Z])(?![\\p{L}\\d])';
+  const PALABRA_ANEXO = '(?:ANEXO|Anexo|AP[EÉ]NDICE|Ap[eé]ndice)';
+  const CARATULA_GENERAL = new RegExp(`^(?:[\\d.]+\\s+(?:ANEXOS?\\s+(?=ANEXO))?)?${PALABRA_ANEXO}\\s+${NUMERO_ANEXO}\\s*[:.–-]*\\s*(.*)$`, 'u');
+  const CARATULA_AL_FINAL = new RegExp(`^(.{4,120}?)[\\s:.–-]*${PALABRA_ANEXO}\\s+${NUMERO_ANEXO}$`, 'u');
+  const CITA_ANEXO = new RegExp(`${PALABRA_ANEXO}\\s+${NUMERO_ANEXO}\\s*[:.–-]*\\s*(.*?)(?=[\\s.]*(?:\\.{4,}|${PALABRA_ANEXO}\\s|$))`, 'gu');
+
+  function detectarGeneral(textos) {
+    const hojas = sinMarco(textos);
+    const enLista = new Map(); // títulos tomados de la lista de anexos, para las carátulas que solo dicen "ANEXO 1"
+    const esLista = hojas.map((t) => {
+      const citas = [...t.matchAll(CITA_ANEXO)];
+      const distintos = new Set(citas.map((c) => c[1]));
+      if (distintos.size < 2 || !(t.length < 1500 || /\.{6}/.test(t))) return false;
+      for (const [, n, titulo] of citas) if (titulo.trim().length > 3 && !enLista.has(n)) enLista.set(n, titulo.trim());
+      return true;
+    });
+    const anexos = [];
+    const vistos = new Map(); // número -> si la carátula es segura
+    hojas.forEach((t, i) => {
+      if (esLista[i] || t.length >= MAX_CARATULA && !/^(?:[\d.]+\s+)?(?:ANEXO|APÉNDICE)\s/.test(t)) return;
+      const inicio = t.match(CARATULA_GENERAL);
+      const final = inicio ? null : t.match(CARATULA_AL_FINAL);
+      if (!inicio && !final) return;
+      const numero = inicio ? inicio[1] : final[2];
+      const titulo = (inicio ? inicio[2] : final[1]).trim();
+      if (vistos.get(numero) || /^\p{Ll}/u.test(titulo)) return; // "Anexo 1 se presenta…" es una frase
+      if (final && (vistos.has(numero) || /\s(?:en|el|la|los|del?|al|ver|y|con|según)$/i.test(titulo))) return; // "…se presenta en el Anexo 1"
+      if (inicio && vistos.has(numero)) anexos.splice(anexos.findIndex((a) => a.numero === numero), 1);
+      vistos.set(numero, Boolean(inicio));
+      const nombre = tituloCorto(enLista.get(numero) || titulo || 'Sin título');
+      anexos.push({ numero, titulo: nombre, pagina: i + 1, noAplica: /NO\s+APLICA/i.test(`${nombre} ${titulo}`) });
+    });
+    return anexos;
+  }
+
+  /** Primero los formatos conocidos; si no hay ninguno, las carátulas de cualquier otro informe. */
+  const detectar = (textos) => {
+    const conocidos = detectarConocidos(textos);
+    return conocidos.length ? conocidos : detectarGeneral(textos);
+  };
+
+  function detectarConocidos(textos) {
     const anexos = [];
     const vistos = new Set();
     textos.forEach((texto, i) => {
@@ -92,7 +167,7 @@ const IndiceAnexos = (() => {
     return sinRepetidos(texto).length >= 300;
   }
 
-  return { detectar, tieneCuerpo, textoDePagina };
+  return { detectar, sinMarco, tieneCuerpo, textoDePagina };
 })();
 
 if (typeof module !== 'undefined') module.exports = IndiceAnexos;
