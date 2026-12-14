@@ -214,13 +214,16 @@ const Evidencia = (() => {
     return { fila, generales };
   }
 
+  // "Informe Mensual No. 34", "N°6", "Nº 6" o "Nro. 6" (NFKC convierte "º" en "o").
+  const INFORME_MENSUAL = 'Informe\\s+Mensual\\s+N(?:ro|[°ºo.])*\\s*\\d+';
+
   /**
    * Lista que corresponde al informe según sus primeras páginas, o '' si no se reconoce.
    * El mensual va primero: su matriz también cita la resolución IA-067-2005.
    */
   function listaProbable(textos) {
     const inicio = textos.slice(0, 8).join(' ').replace(/\s+/g, ' ');
-    if (/Informe\s+Mensual\s+No/i.test(inicio)) return 'mensual-r-pa03-20';
+    if (new RegExp(INFORME_MENSUAL, 'i').test(inicio)) return 'mensual-r-pa03-20';
     if (/DEIA-IA-166-2018|Arraij[aá]n/i.test(inicio)) return 'deia-166-2018';
     if (/IA-?\s?067-2005|Ciudad\s+y\s+(?:la\s+)?Bah[ií]a/i.test(inicio)) return 'esia-067-2005';
     return '';
@@ -237,9 +240,14 @@ const Evidencia = (() => {
     // Semestrales: el proyecto va entre paréntesis; mensuales: entre comillas.
     const proyecto = unido.match(/\(([^()]{0,200}(?:DISEÑO|CONSTRUCCI[OÓ]N)[^()]{0,200})\)/)
       || unido.match(/[“"]([^“”"]{0,200}Construcci[oó]n[^“”"]{0,200})[”"]/i);
-    const contratista = unido.match(/empresa\s+(.{4,80}?),?\s+es (?:adjudicada|la contratista)/i);
+    const contratista = unido.match(/empresa\s+(.{4,80}?),?\s+es (?:adjudicada|la contratista)/i)
+      // Portada: "CONTRATISTA: CONSORCIO YDN-MS"; el nombre termina donde dejan de venir palabras en mayúsculas.
+      || unido.match(/CONTRATISTA:\s*((?:[\p{Lu}\d&][\p{Lu}\d&.,/-]*(?:\s+|$)){1,8})/u);
     // Mensuales: "Informe Mensual No. 34– enero 2026" da el comentario "Mensual ENERO-26".
-    const mes = unido.match(/Informe Mensual No\.?\s*\d+\s*[–-]?\s*(\p{L}+)\s+\d{2}(\d{2})/iu);
+    // Sin el mes en el título manda el mes en que cierra el periodo: "PERIODO 27 JUNIO 2026 - 26 JULIO 2026".
+    const dia = '\\d{1,2}\\s+(?:de\\s+)?';
+    const mes = unido.match(new RegExp(`${INFORME_MENSUAL}\\s*[–-]?\\s*(\\p{L}+)\\s+\\d{2}(\\d{2})`, 'iu'))
+      || unido.match(new RegExp(`Per[ií]odo:?\\s+(?:del?\\s+)?${dia}\\p{L}+\\s+(?:del?\\s+)?\\d{4}\\s*(?:[–-]|al?\\s)\\s*${dia}(\\p{L}+)\\s+(?:del?\\s+)?\\d{2}(\\d{2})`, 'iu'));
     return {
       periodo: periodo ? sanear(`${periodo[1]} – ${periodo[2]}`.toUpperCase()) : '',
       proyecto: proyecto ? sanear(proyecto[1].trim().slice(0, 300)) : '',

@@ -921,8 +921,6 @@
     if (window.confirm(`Este informe parece de la lista «${otra}», pero estás revisando con «${actual}».\n\n¿Cambiar a «${otra}»? Después vuelve a elegir el mismo informe.`)) {
       try { sessionStorage.setItem(CLAVE_REABRIR, '1'); } catch { /* solo es un aviso */ }
       entrar(probable, null);
-    } else {
-      avisar(`Ojo: este informe parece de la lista «${otra}» y estás usando «${actual}».`, true);
     }
   }
 
@@ -1075,6 +1073,8 @@
     $('dato-fecha').addEventListener('click', () => {
       try { $('dato-fecha').showPicker(); } catch { /* el navegador ya muestra su propio control */ }
     });
+    $('ver-version').addEventListener('click', () => $('historial').showModal());
+    $('historial-cerrar').addEventListener('click', () => $('historial').close());
     $('vista-previa').addEventListener('close', () => $('vp-paginas').replaceChildren()); // libera los lienzos
     $('vp-volver').addEventListener('click', () => $('vista-previa').close());
     $('vp-descargar').addEventListener('click', () => {

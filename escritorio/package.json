@@ -1,7 +1,7 @@
 {
   "name": "sivea",
   "productName": "SIVEA",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "description": "SIVEA · Sistema Inteligente de Verificación Ambiental (instalador para Windows)",
   "main": "main.js",
   "private": true,

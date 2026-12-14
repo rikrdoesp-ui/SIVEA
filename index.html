@@ -217,7 +217,10 @@
   .lobby-ventajas { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: .75rem; }
   .lobby-ventajas li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .75rem; font-size: .92rem; color: #dbe6f0; }
   .lobby-ventajas .ico { inline-size: 2.1rem; block-size: 2.1rem; padding: .45rem; border-radius: 10px; color: #8bd65f; background: rgba(108, 194, 74, .14); box-shadow: inset 0 0 0 1px rgba(139, 214, 95, .25); stroke-width: 2; }
-  .lobby-creditos { margin: 2rem 0 0; padding-block-start: 1rem; border-block-start: 1px solid rgba(255, 255, 255, .16); font-size: .85rem; color: #a9bccd; }
+  .lobby-creditos { margin: 2rem 0 0; padding-block-start: 1rem; border-block-start: 1px solid rgba(255, 255, 255, .16); font-size: .85rem; color: #a9bccd; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+  #ver-version { padding: .3rem .75rem; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; background: rgba(255, 255, 255, .08); color: #e3ecf4; font: inherit; cursor: pointer; }
+  #ver-version:hover { background: rgba(255, 255, 255, .18); }
+  #ver-version:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .lobby-trabajo { grid-column: auto; grid-template-columns: minmax(0, 1fr); min-height: auto; align-self: safe center; display: grid; gap: 2.25rem; inline-size: 100%; max-inline-size: 54rem; padding: 3rem clamp(1.25rem, 4vw, 4rem); }
   .lobby-trabajo h2 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .85rem; font-size: 1.2rem; line-height: 1.25; }
   .lobby-cuenta:not(:empty) { min-inline-size: 1.6rem; padding: 0 .45rem; border-radius: 999px; background: var(--banda); color: var(--marino); font-size: .8rem; font-weight: 700; text-align: center; }
@@ -297,6 +300,16 @@
   #ref-agregar:disabled { text-decoration: none; }
   .campos-ref { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto 28px; gap: 6px; align-items: end; margin-top: 4px; }
   .campos-ref input { width: 100%; border: 1px solid var(--borde-campo); border-radius: 6px; background: var(--papel); padding: 4px 8px; }
+
+  #historial { inline-size: min(560px, 94vw); max-block-size: 86vh; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra-menu); }
+  #historial[open] { display: flex; flex-direction: column; }
+  #historial::backdrop { background: rgba(11, 33, 64, .45); }
+  #historial .cabeza-vista { justify-content: space-between; }
+  .historial-lista { overflow: auto; padding: 4px 20px 20px; }
+  .historial-lista:focus-visible { outline: 2px solid var(--marino); outline-offset: -2px; }
+  .historial-lista h3 { display: flex; justify-content: space-between; gap: 1rem; margin: 1.1rem 0 .35rem; font-size: 1rem; }
+  .historial-lista time { color: var(--suave); font-size: .85rem; font-weight: 400; }
+  .historial-lista ul { margin: 0; padding-inline-start: 1.2rem; line-height: 1.5; }
 
   /* Vista previa de la ficha antes de descargarla */
   #vista-previa { width: min(980px, 94vw); height: 94vh; max-height: none; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--mesa); color: var(--tinta); box-shadow: var(--sombra-menu); }
@@ -495,7 +508,7 @@
         <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8zM14 3v5h5M9 14l2 2 4-4"/></svg>Calcula el puntaje mensual y nombra el PDF con el formato oficial.</li>
       </ul>
     </div>
-    <p class="lobby-creditos">SIVEA · Creado por Ricardo Espino G.</p>
+    <p class="lobby-creditos">SIVEA · Creado por Ricardo Espino G. <button type="button" id="ver-version" aria-haspopup="dialog">Versión 1.4.0</button></p>
   </header>
   <main class="lobby-trabajo">
     <section aria-labelledby="lobby-nueva">
@@ -514,6 +527,54 @@
     <p class="lobby-pie">El avance se guarda solo en este equipo. Para seguir un informe hay que volver a elegir el mismo PDF.</p>
   </main>
 </div>
+<dialog id="historial" aria-labelledby="historial-titulo">
+  <div class="cabeza-vista">
+    <strong id="historial-titulo" role="heading" aria-level="2">Historial de cambios</strong>
+    <button id="historial-cerrar" type="button">Cerrar</button>
+  </div>
+  <div class="historial-lista" role="region" tabindex="0" aria-labelledby="historial-titulo">
+    <section>
+      <h3>Versión 1.4.0 <time datetime="2026-12-14">14/12/2026</time></h3>
+      <ul>
+        <li>Reconoce los informes mensuales rotulados "N°6", "Nº 6" o "Nro. 6".</li>
+        <li>Toma el contratista y el mes de la portada del informe mensual.</li>
+        <li>Si el aviso de otra lista se cancela, la revisión sigue con la lista elegida.</li>
+        <li>Número de versión e historial de cambios en el inicio.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.3.0 <time datetime="2026-11-27">27/11/2026</time></h3>
+      <ul>
+        <li>Pantalla de inicio: elegir la lista y seguir informes guardados.</li>
+        <li>Nuevo aspecto de la barra y del área de trabajo.</li>
+        <li>La ficha se puede recorrer antes de elegir el informe.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.2.0 <time datetime="2026-11-25">25/11/2026</time></h3>
+      <ul>
+        <li>La lista se elige antes del informe, con aviso si el informe parece de otra.</li>
+        <li>Correcciones de la auditoría de seguridad, errores y accesibilidad.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.1.0 <time datetime="2026-11-25">25/11/2026</time></h3>
+      <ul>
+        <li>El texto del informe se puede seleccionar y copiar.</li>
+        <li>Títulos de sección como referencia para las observaciones.</li>
+        <li>Nombre del PDF con el formato LVS y LVM, editable en la vista previa.</li>
+      </ul>
+    </section>
+    <section>
+      <h3>Versión 1.0.0 <time datetime="2026-11-25">25/11/2026</time></h3>
+      <ul>
+        <li>Listas semestrales de Ciudad y Bahía y de Arraiján - La Chorrera, y lista mensual del contratista.</li>
+        <li>Búsqueda de evidencias y anexos, ficha en PDF y avance guardado.</li>
+        <li>App instalable desde el navegador e instalador para Windows.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
 <dialog id="vista-previa" aria-label="Vista previa de la ficha">
   <div class="cabeza-vista">
     <strong>Vista previa</strong>

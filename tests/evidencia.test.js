@@ -143,3 +143,15 @@ test('reconoce la lista que corresponde al informe', () => {
   assert.equal(Evidencia.listaProbable(['Proyecto Saneamiento Arraiján - La Chorrera', 'Resolución DEIA-IA-166-2018']), 'deia-166-2018');
   assert.equal(Evidencia.listaProbable(['Documento cualquiera']), '');
 });
+
+test('reconoce un mensual rotulado "N°6" y lee su portada', () => {
+  const portada = 'INFORME MENSUAL N°6 GESTIÓN AMBIENTAL Código: YDNMS-GS10.2-IF-06 INFORME MENSUAL N°6 DE GESTIÓN AMBIENTAL PERIODO 27 JUNIO 2026 - 26 JULIO 2026 CLIENTE: MINISTERIO DE SALUD CONTRATISTA: CONSORCIO YDN-MS Versión Fecha Descripción del Cambio';
+  const textos = [portada, 'Saneamiento de Arraiján - La Chorrera'];
+  assert.equal(Evidencia.listaProbable(textos), 'mensual-r-pa03-20');
+  const d = Evidencia.datosDelInforme(textos);
+  assert.equal(d.contratista, 'CONSORCIO YDN-MS');
+  assert.equal(d.mes, 'JULIO-26');
+  for (const n of ['No. 6', 'Nº 6', 'N.º 6', 'Nro. 6', 'No 6']) {
+    assert.equal(Evidencia.listaProbable([`Informe Mensual ${n.normalize('NFKC')} Arraiján`]), 'mensual-r-pa03-20', n);
+  }
+});
